@@ -70,3 +70,29 @@ def test_categories():
     r = client.get("/categories")
     assert r.status_code == 200
     assert {"id", "name"} <= set(r.json()[0])
+
+
+
+def test_listing_contains_category_name():
+    r = client.get("/listings/1")
+    assert r.status_code == 200
+    assert r.json()["category"] == "Elektronika"
+
+
+def test_listing_without_category_is_returned():
+    r = client.get("/listings", params={"q": "kartony"})
+    assert r.status_code == 200
+    assert r.json()[0]["category"] is None
+
+
+def test_category_listings():
+    r = client.get("/categories/4/listings")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["category"]["name"] == "Meble"
+    assert len(body["listings"]) >= 2
+    assert all(x["category_id"] == 4 for x in body["listings"])
+
+
+def test_category_listings_nonexistent_returns_404():
+    assert client.get("/categories/999999/listings").status_code == 404
