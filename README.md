@@ -47,6 +47,21 @@ Interaktywna dokumentacja: `http://localhost:8000/docs`.
 
 Każdy endpoint zwraca 503 `{"detail": "Baza danych niedostępna"}`, gdy baza nie odpowiada.
 
+## Frontend
+Streamlit, własny obraz z `frontend/Dockerfile`, port 8501.
+Komunikuje się wyłącznie z API backendu (`BACKEND_URL`); nie ma
+dostępu do sieci bazy danych.
+| Widok | Co robi | Endpointy |
+| --- | --- | --- |
+| Ogłoszenia | wyszukiwarka: fraza, kategoria, cena od/do,
+sortowanie; lista wyników | `GET /listings`, `GET /categories` |
+| Szczegóły ogłoszenia | pojedyncze ogłoszenie po id, usuwanie |
+`GET /listings/{id}`, `DELETE /listings/{id}` |
+| Dodaj ogłoszenie | formularz z walidacją po stronie backendu
+(błędy 400 wyświetlane przy polach) | `POST /listings` |
+Awaria backendu i awaria bazy (503) są rozróżniane osobnymi
+komunikatami.
+
 ### Parametry wyszukiwania `GET /listings`
 
 | Parametr | Typ | Opis |
