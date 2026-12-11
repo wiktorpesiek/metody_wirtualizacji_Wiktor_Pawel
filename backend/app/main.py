@@ -164,3 +164,19 @@ def delete_listing(listing_id: int):
     if deleted is None:
         raise HTTPException(404, "Ogłoszenie nie istnieje")
     return Response(status_code=204)
+
+
+
+@app.get("/categories/{category_id}/listings")
+def category_listings(category_id: int):
+    """Relacja 1-N: kategoria i wszystkie jej ogłoszenia; 404 gdy kategoria nie istnieje."""
+    with get_conn() as conn:
+        category = conn.execute(
+            "SELECT id, name FROM categories WHERE id = %s", (category_id,)
+        ).fetchone()
+        if category is None:
+            raise HTTPException(404, "Kategoria nie istnieje")
+        listings = conn.execute(
+            LIST_SQL + " WHERE l.category_id = %s ORDER BY l.created_at DESC", (category_id,)
+        ).fetchall()
+    return {"category": category, "listings": listings}
