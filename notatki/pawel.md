@@ -28,3 +28,13 @@ e787dd7  endpointy /health i /listings z bazy)
 **Zrobione:** (testy zapisu test_write.py, dokumentacja API w README)
 **Problemy i rozwiązanie:** (np. testy wymagają przebudowy obrazu, bo kod jest kopiowany przy buildzie)
 **Na następne zajęcia:** pokaz KM2
+
+## Zajęcia 6 — 27.11.2026 — Paweł
+**Zrobione:** pokaz KM2: wszystkie endpointy (demo.ps1),
+healthcheck /health, walidacja 400, 404, testy 19/19,
+dokumentacja API w README
+**Na następne zajęcia:** relacje i widoki
+
+## Zajęcia 7 — 04.12.2026 — Paweł
+**Zrobione:** 3 widoki we frontendzie, sekcja frontendu w README
+**Commity:** (commit z aktualizacją frontend, sekcja w README)
