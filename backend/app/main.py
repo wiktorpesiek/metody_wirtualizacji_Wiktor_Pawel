@@ -15,11 +15,19 @@ app = FastAPI(title="Mini Marketplace API")
 # kolumny zwracane w odpowiedziach o ogłoszeniach
 COLUMNS = "id, title, description, price, city, category_id, created_at"
 
+# SELECT z JOIN-em: każde ogłoszenie dostaje nazwę swojej kategorii (relacja 1-N)
+LIST_SQL = """
+SELECT l.id, l.title, l.description, l.price, l.city, l.category_id,
+       c.name AS category, l.created_at
+FROM listings l
+LEFT JOIN categories c ON c.id = l.category_id
+"""
+
 # ORDER BY nie da się sparametryzować -> dozwolone tylko wartości z tej białej listy
 SORTS = {
-    "newest": "created_at DESC",
-    "price_asc": "price ASC",
-    "price_desc": "price DESC",
+    "newest": "l.created_at DESC",
+    "price_asc": "l.price ASC",
+    "price_desc": "l.price DESC",
 }
 
 
@@ -71,28 +79,28 @@ def search_listings(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
-    """Lista ogłoszeń z filtrami. Każdy filtr = jeden warunek WHERE, wartości zawsze przez %s."""
+    """Lista ogłoszeń z filtrami i nazwą kategorii. Wartości zawsze przez %s."""
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(400, "min_price nie może być większe niż max_price")
 
     where, params = [], []
     if q:
-        where.append("(title ILIKE %s OR description ILIKE %s)")
+        where.append("(l.title ILIKE %s OR l.description ILIKE %s)")
         params += [f"%{q}%", f"%{q}%"]
     if category_id is not None:
-        where.append("category_id = %s")
+        where.append("l.category_id = %s")
         params.append(category_id)
     if city:
-        where.append("city ILIKE %s")
+        where.append("l.city ILIKE %s")
         params.append(city)
     if min_price is not None:
-        where.append("price >= %s")
+        where.append("l.price >= %s")
         params.append(min_price)
     if max_price is not None:
-        where.append("price <= %s")
+        where.append("l.price <= %s")
         params.append(max_price)
 
-    sql = f"SELECT {COLUMNS} FROM listings"
+    sql = LIST_SQL
     if where:
         sql += " WHERE " + " AND ".join(where)
     sql += f" ORDER BY {SORTS[sort]} LIMIT %s OFFSET %s"
@@ -106,9 +114,7 @@ def search_listings(
 @app.get("/listings/{listing_id}")
 def get_listing(listing_id: int):
     with get_conn() as conn:
-        row = conn.execute(
-            f"SELECT {COLUMNS} FROM listings WHERE id = %s", (listing_id,)
-        ).fetchone()
+        row = conn.execute(LIST_SQL + " WHERE l.id = %s", (listing_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Ogłoszenie nie istnieje")
     return row
