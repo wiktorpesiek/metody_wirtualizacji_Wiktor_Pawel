@@ -10,6 +10,19 @@ frontend (Streamlit, :8501) -> backend (FastAPI, :8000) -> db (PostgreSQL 16)
 - Frontend nie ma dostępu do bazy, rozmawia wyłącznie z backendem (HTTP + JSON).
 - Dane bazy w wolumenie “db_data”, przeżywają restart kontenerów.
 
+## Baza danych
+- Oficjalny obraz `postgres:16-alpine`.
+- Dane trwałe na nazwanym wolumenie `db_data`.
+- Skrypt `db/init.sql` tworzy schemat i dane startowe (wykonywany przy pustym wolumenie; reset: `docker compose down -v`).
+- Brak opublikowanego portu — baza dostępna wyłącznie dla backendu przez sieć compose `backnet`.
+
+| Tabela | Kolumny | Relacja |
+| --- | --- | --- |
+| `categories` | `id`, `name` (unikalna) | 1 kategoria → N ogłoszeń |
+| `listings` | `id`, `title`, `description`, `price` (≥ 0), `city`, `category_id`, `created_at` | `category_id` → `categories.id` (klucz obcy, może być NULL) |
+
+Lista i szczegóły ogłoszeń zwracają nazwę kategorii (`LEFT JOIN categories`); ogłoszenie bez kategorii ma `"category": null`.
+
 
 # Uruchomienie
 Copy-Item .env.example .env
@@ -41,6 +54,7 @@ Interaktywna dokumentacja: `http://localhost:8000/docs`.
 | GET | `/listings` | lista ogłoszeń z wyszukiwarką | 200 | 400 błędne parametry |
 | GET | `/listings/{id}` | jedno ogłoszenie | 200 | 400 zły typ id, 404 brak ogłoszenia |
 | GET | `/categories` | lista kategorii | 200 | — |
+| GET | `/categories/{id}/listings` | kategoria i jej ogłoszenia (relacja 1-N) | 200 | 404 brak kategorii |
 | POST | `/listings` | dodanie ogłoszenia | 201 | 400 błędne dane lub nieistniejąca kategoria |
 | PUT | `/listings/{id}` | pełna aktualizacja ogłoszenia | 200 | 400, 404 |
 | DELETE | `/listings/{id}` | usunięcie ogłoszenia | 204 | 404 |
@@ -106,6 +120,7 @@ Przykład: `GET /listings?q=rower&max_price=1000&sort=price_asc`
   "price": 2100.0,
   "city": "Poznań",
   "category_id": 1,
+  "category": "Elektronika",
   "created_at": "2026-11-24T20:15:00.123456Z"
 }
 ```
@@ -148,3 +163,4 @@ docker compose up --build -d backend
 docker compose exec backend python -m pytest -v -p no:cacheprovider
 ```
 19 testów: `backend/tests/test_read.py` (odczyt, wyszukiwarka, 404, walidacja) i `backend/tests/test_write.py` (POST, PUT, DELETE, walidacja).
+
